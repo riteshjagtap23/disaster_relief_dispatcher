@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disaster Relief Network</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-gradient: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            --accent-cyan: #06b6d4;
+            --danger-gradient: linear-gradient(135deg, #fb7185 0%, #f43f5e 100%);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --glass-bg: rgba(255, 255, 255, 0.75);
+            --glass-card: rgba(255, 255, 255, 0.8);
+            --glass-border: rgba(255, 255, 255, 0.9);
+            --radius-lg: 22px;
+            --radius-md: 14px;
+            --radius-sm: 8px;
+            --shadow-glass: 0 10px 30px -5px rgba(79, 70, 229, 0.08), 0 4px 12px -2px rgba(79, 70, 229, 0.04);
+            --shadow-hover: 0 20px 40px -10px rgba(79, 70, 229, 0.18), 0 8px 16px -4px rgba(79, 70, 229, 0.1);
+        }
+
+        * { box-sizing: border-box; }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            margin: 0; 
+            padding: 0; 
+            background: linear-gradient(135deg, #f0f4ff 0%, #eef2ff 50%, #f0fdfa 100%); 
+            color: var(--text-main); 
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* Modern Glass Navbar */
+        nav { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            padding: 18px 60px; 
+            background: rgba(255, 255, 255, 0.72); 
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            box-shadow: 0 4px 20px rgba(79, 70, 229, 0.05); 
+            border-bottom: 1px solid var(--glass-border);
+            position: sticky; 
+            top: 0; 
+            z-index: 1000; 
+        }
+
+        .logo { 
+            font-size: 23px; 
+            font-weight: 800; 
+            color: #1e1b4b; 
+            letter-spacing: -0.03em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .nav-btn { 
+            background: var(--primary-gradient); 
+            color: white; 
+            padding: 11px 26px; 
+            border-radius: var(--radius-md); 
+            text-decoration: none; 
+            font-weight: 700; 
+            font-size: 14px;
+            letter-spacing: 0.01em;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); 
+            box-shadow: 0 4px 16px rgba(79, 70, 229, 0.3);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nav-btn:hover { 
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(79, 70, 229, 0.45);
+            filter: brightness(1.08);
+        }
+
+        .nav-user-pill {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 6px 14px 6px 8px;
+            border-radius: 30px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 2px 10px rgba(79, 70, 229, 0.06);
+            backdrop-filter: blur(8px);
+        }
+
+        .nav-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 13px;
+        }
+
+        .nav-user-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1e1b4b;
+        }
+
+        .nav-logout-btn {
+            background: #fee2e2;
+            color: #be123c;
+            border: 1px solid #fecdd3;
+            padding: 8px 14px;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .nav-logout-btn:hover {
+            background: var(--danger-gradient);
+            color: white;
+            border-color: transparent;
+        }
+
+        /* Hero Section */
+        .hero { 
+            position: relative;
+            background: linear-gradient(180deg, rgba(30, 27, 75, 0.82) 0%, rgba(15, 23, 42, 0.92) 100%), 
+                        url('https://images.unsplash.com/photo-1599059813005-11265ba4b4ce?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat; 
+            color: white; 
+            text-align: center; 
+            padding: 150px 24px 140px; 
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            padding: 6px 20px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            margin-bottom: 24px;
+            backdrop-filter: blur(12px);
+        }
+
+        .hero h1 { 
+            font-size: 58px; 
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: -0.035em;
+            margin: 0 auto 22px auto; 
+            max-width: 900px;
+        }
+
+        .hero p { 
+            font-size: 19px; 
+            max-width: 720px; 
+            margin: 0 auto 42px auto; 
+            line-height: 1.7; 
+            color: #cbd5e1; 
+            font-weight: 400;
+        }
+
+        /* Features Section */
+        .section-title { 
+            text-align: center; 
+            font-size: 38px; 
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin: 90px 0 16px; 
+            color: #1e1b4b; 
+        }
+
+        .section-subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 16.5px;
+            margin-bottom: 55px;
+            margin-top: 0;
+        }
+
+        .features { 
+            display: flex; 
+            justify-content: center; 
+            gap: 32px; 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            padding: 0 24px 110px 24px; 
+            flex-wrap: wrap; 
+        }
+
+        .card { 
+            background: var(--glass-card); 
+            padding: 40px 34px; 
+            border-radius: var(--radius-lg); 
+            width: 340px; 
+            box-shadow: var(--shadow-glass); 
+            text-align: left; 
+            border: 1px solid var(--glass-border);
+            border-top: 4px solid #6366f1; 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+            position: relative;
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+        }
+
+        .card:hover { 
+            transform: translateY(-8px); 
+            box-shadow: var(--shadow-hover); 
+            background: rgba(255, 255, 255, 0.95);
+            border-color: rgba(99, 102, 241, 0.4);
+        }
+
+        .card h3 { 
+            color: #1e1b4b; 
+            font-size: 21px; 
+            font-weight: 700;
+            margin: 0 0 14px 0; 
+            letter-spacing: -0.02em;
+        }
+
+        .card p { 
+            font-size: 14.5px; 
+            color: var(--text-muted); 
+            line-height: 1.7; 
+            margin: 0;
+        }
+
+        /* Footer */
+        footer { 
+            background: #0f172a; 
+            color: #94a3b8; 
+            text-align: center; 
+            padding: 48px 20px; 
+            font-size: 14px; 
+            line-height: 1.7;
+            border-top: 1px solid #1e293b;
+        }
+        
+        footer p { margin: 0; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo">🚨 DR-Grid</div>
+        
+        <div class="nav-actions" id="nav-actions">
+            <a href="/login.html" class="nav-btn" id="login-link">Access Portal 🔐</a>
+        </div>
+    </nav>
+
+    <div class="hero">
+        <div class="hero-badge">⚡ Real-Time Emergency Coordination Network</div>
+        <h1>Rapid Emergency Coordination</h1>
+        <p>A unified platform bridging the gap between citizens in distress and professional volunteer rescue organizations using real-time geolocation and intelligent dispatching.</p>
+        <a href="/login.html" class="nav-btn" id="hero-cta" style="padding: 16px 44px; font-size: 16.5px;">Get Started Now</a>
+    </div>
+
+    <h2 class="section-title">How The Platform Works</h2>
+    <p class="section-subtitle">A synchronized, rapid-response lifecycle for emergency management</p>
+    
+    <div class="features">
+        <div class="card">
+            <h3>📍 1. Pinpoint Location</h3>
+            <p>Citizens use our high-accuracy GPS map to drop a pin exactly where the emergency is occurring, categorizing the threat instantly.</p>
+        </div>
+        <div class="card">
+            <h3>📡 2. Real-Time Dispatch</h3>
+            <p>The system routes the SOS ticket to regional dispatcher dashboards, where volunteer organizations can claim the ticket and provide custom ETAs.</p>
+        </div>
+        <div class="card">
+            <h3>⏱️ 3. Live Tracking</h3>
+            <p>Citizens receive immediate feedback with a live, persistent countdown timer and the contact information of their assigned rescuer.</p>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 Disaster Relief Coordination Network. All Rights Reserved. <br> Built for rapid response, community resilience, and safety.</p>
+    </footer>
+
+    <script>
+        // Check if user is currently logged in
+        window.onload = () => {
+            const userId = localStorage.getItem('myUserId');
+            const userName = localStorage.getItem('myUserName') || 'User';
+            const userRole = localStorage.getItem('myUserRole');
+
+            if (userId && userRole) {
+                let dashboardUrl = '/citizen.html';
+                if (userRole === 'VOLUNTEER') dashboardUrl = '/volunteer.html';
+                else if (userRole === 'ADMIN') dashboardUrl = '/admin.html';
+
+                const navActions = document.getElementById('nav-actions');
+                navActions.innerHTML = `
+                    <div class="nav-user-pill">
+                        <div class="nav-avatar">${userName.charAt(0).toUpperCase()}</div>
+                        <span class="nav-user-name">${userName}</span>
+                    </div>
+                    <a href="${dashboardUrl}" class="nav-btn">Go to Dashboard 🚀</a>
+                    <button class="nav-logout-btn" onclick="logoutFromHome()">Log Out 🚪</button>
+                `;
+
+                const heroCta = document.getElementById('hero-cta');
+                if (heroCta) {
+                    heroCta.href = dashboardUrl;
+                    heroCta.innerText = "Open My Command Center 🚀";
+                }
+            }
+        };
+
+        function logoutFromHome() {
+            if (confirm("Are you sure you want to log out?")) {
+                localStorage.clear();
+                window.location.reload();
+            }
+        }
+    </script>
+</body>
+</html>

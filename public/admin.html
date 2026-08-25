@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Override Command</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-gradient: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            --accent-cyan: #06b6d4;
+            --danger: #f43f5e;
+            --danger-gradient: linear-gradient(135deg, #fb7185 0%, #f43f5e 100%);
+            --success: #10b981;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --glass-bg: rgba(255, 255, 255, 0.75);
+            --glass-card: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.85);
+            --glass-shadow: 0 8px 32px 0 rgba(79, 70, 229, 0.08);
+            --radius-lg: 20px;
+            --radius-md: 14px;
+            --radius-sm: 8px;
+        }
+
+        * { box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            margin: 0; 
+            display: flex; 
+            height: 100vh; 
+            background: linear-gradient(135deg, #eef2ff 0%, #f0fdfa 50%, #f8fafc 100%); 
+            color: var(--text-main); 
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* Glassmorphism Sidebar */
+        #sidebar { 
+            width: 440px; 
+            min-width: 440px; 
+            background: var(--glass-bg); 
+            padding: 26px 24px; 
+            box-shadow: var(--glass-shadow); 
+            z-index: 1000; 
+            display: flex; 
+            flex-direction: column; 
+            overflow-y: auto; 
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-right: 1px solid var(--glass-border);
+        }
+
+        #sidebar::-webkit-scrollbar { width: 5px; }
+        #sidebar::-webkit-scrollbar-track { background: transparent; }
+        #sidebar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        #sidebar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Admin Profile Glass Card 👤 */
+        .profile-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--glass-border);
+            margin-bottom: 18px;
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        .profile-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--danger-gradient);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 16px;
+            box-shadow: 0 2px 8px rgba(244, 63, 94, 0.3);
+        }
+
+        .profile-info h4 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 700;
+            color: #1e1b4b;
+        }
+
+        .profile-info p {
+            margin: 2px 0 0 0;
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        .logout-btn {
+            background: #fee2e2;
+            color: #be123c;
+            border: 1px solid #fecdd3;
+            padding: 6px 12px;
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            font-size: 11.5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .logout-btn:hover {
+            background: var(--danger-gradient);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 2px 8px rgba(244, 63, 94, 0.3);
+        }
+
+        .system-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #be123c;
+            background: rgba(244, 63, 94, 0.12);
+            padding: 5px 12px;
+            border-radius: 30px;
+            width: fit-content;
+            margin-bottom: 8px;
+            border: 1px solid rgba(244, 63, 94, 0.25);
+            backdrop-filter: blur(8px);
+        }
+
+        .pulse-dot {
+            width: 7px;
+            height: 7px;
+            background: #f43f5e;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7);
+            animation: pulseDot 2s infinite;
+        }
+
+        @keyframes pulseDot {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(244, 63, 94, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+        }
+
+        h2 { 
+            color: #1e1b4b; 
+            font-size: 24px; 
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin: 0 0 6px 0; 
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .subtitle { 
+            color: var(--text-muted); 
+            font-size: 13px; 
+            margin-bottom: 20px; 
+            line-height: 1.55;
+        }
+
+        h3 { 
+            color: #334155; 
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-top: 24px; 
+            margin-bottom: 14px;
+            border-bottom: 1px solid rgba(203, 213, 225, 0.6); 
+            padding-bottom: 8px; 
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Frosted Glass Cards */
+        .card { 
+            background: var(--glass-card); 
+            padding: 16px 18px; 
+            margin-bottom: 14px; 
+            border-radius: var(--radius-md); 
+            border: 1px solid var(--glass-border); 
+            border-left: 4px solid #818cf8; 
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03), inset 0 1px 1px rgba(255, 255, 255, 0.8); 
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(12px);
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 8px 22px -3px rgba(79, 70, 229, 0.12);
+            border-color: rgba(99, 102, 241, 0.4);
+        }
+
+        .card h4 { 
+            margin: 0 0 6px 0; 
+            color: #1e293b; 
+            font-size: 15px; 
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card p { 
+            margin: 5px 0; 
+            font-size: 12.5px; 
+            color: var(--text-muted); 
+            line-height: 1.5;
+        }
+        
+        /* Glass Buttons */
+        .discard-btn { 
+            background: rgba(241, 245, 249, 0.8); 
+            color: #475569; 
+            width: 100%; 
+            margin-top: 10px; 
+            padding: 9px; 
+            border: 1px solid rgba(203, 213, 225, 0.8); 
+            border-radius: var(--radius-sm); 
+            font-weight: 600; 
+            font-size: 12px; 
+            cursor: pointer; 
+            transition: all 0.2s ease; 
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .discard-btn:hover { 
+            background: #fee2e2; 
+            color: #be123c; 
+            border-color: #fecdd3;
+        }
+
+        .ban-btn { 
+            background: rgba(254, 226, 226, 0.85); 
+            color: #be123c; 
+            padding: 7px 14px; 
+            border: 1px solid #fecdd3; 
+            border-radius: var(--radius-sm); 
+            font-weight: 700; 
+            cursor: pointer; 
+            transition: all 0.2s ease; 
+            font-size: 12px; 
+            margin-top: 8px; 
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .ban-btn:hover { 
+            background: var(--danger-gradient); 
+            color: white; 
+            border-color: transparent;
+            box-shadow: 0 4px 12px rgba(244, 63, 94, 0.3);
+            transform: translateY(-1px);
+        }
+
+        /* Map Area */
+        #map-area { 
+            width: calc(100% - 440px); 
+            height: 100%; 
+            position: relative; 
+        }
+
+        #map { width: 100%; height: 100%; }
+
+        /* Floating Frosted Glass Panel */
+        .admin-sos-panel { 
+            position: absolute; 
+            top: 24px; 
+            right: 24px; 
+            background: rgba(255, 255, 255, 0.85); 
+            padding: 26px; 
+            border-radius: var(--radius-lg); 
+            z-index: 2000; 
+            box-shadow: 0 20px 40px rgba(30, 41, 59, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.9); 
+            width: 330px; 
+            border: 1px solid var(--glass-border);
+            border-top: 4px solid var(--primary); 
+            backdrop-filter: blur(24px) saturate(190%); 
+            -webkit-backdrop-filter: blur(24px) saturate(190%);
+            transition: transform 0.2s ease;
+        }
+
+        .admin-sos-panel select { 
+            width: 100%; 
+            padding: 12px 14px; 
+            margin-bottom: 14px; 
+            border: 1.5px solid rgba(203, 213, 225, 0.8); 
+            border-radius: var(--radius-sm); 
+            font-family: inherit; 
+            font-size: 13.5px;
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.9);
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .admin-sos-panel select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+            background: #ffffff;
+        }
+
+        .sos-btn { 
+            background: var(--primary-gradient); 
+            color: white; 
+            width: 100%; 
+            padding: 14px; 
+            font-size: 15px; 
+            font-weight: 700; 
+            letter-spacing: 0.02em;
+            border: none; 
+            border-radius: var(--radius-sm); 
+            cursor: pointer; 
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); 
+            box-shadow: 0 4px 16px rgba(79, 70, 229, 0.3);
+            font-family: inherit;
+        }
+
+        .sos-btn:hover { 
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(79, 70, 229, 0.45);
+            filter: brightness(1.08);
+        }
+
+        .sos-btn:active { transform: translateY(0); }
+
+        .leaflet-popup-content-wrapper {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 13px;
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar">
+        <!-- Admin Profile Card 👤 -->
+        <div class="profile-card">
+            <div class="profile-left">
+                <div class="avatar" id="admin-avatar">👑</div>
+                <div class="profile-info">
+                    <h4 id="admin-name">Super Admin</h4>
+                    <p id="admin-badge-text">🛡️ Master Administrator</p>
+                </div>
+            </div>
+            <button class="logout-btn" onclick="logoutUser()">Log Out 🚪</button>
+        </div>
+
+        <div class="system-pill"><span class="pulse-dot"></span> Admin Control Live</div>
+        <h2>👑 Command Override</h2>
+        <p class="subtitle">System administrator controls. Manage organizations, ban accounts, and discard invalid broadcast tickets.</p>
+        
+        <h3>🏢 Registered Organizations</h3>
+        <div id="org-list">Fetching networks...</div>
+
+        <h3>👥 Registered Network Accounts</h3>
+        <div id="user-list">Fetching accounts...</div>
+
+        <h3>🗑️ Active Emergency Feed</h3>
+        <div id="ticket-list">Fetching active alerts...</div>
+    </div>
+
+    <div id="map-area">
+        <div class="admin-sos-panel">
+            <h3 style="margin-top: 0; color: var(--primary); border: none; padding: 0; font-size: 17px; margin-bottom: 4px;">🚨 Dispatch Override</h3>
+            <p style="font-size: 13px; color: var(--text-muted); margin-top: 0; margin-bottom: 16px; line-height: 1.45;">Drag the map pin to generate a forceful SOS ticket.</p>
+            <select id="admin-category">
+                <option value="Medical Rescue">🚑 Medical Rescue</option>
+                <option value="Food & Water">🍞 Food & Water</option>
+                <option value="Evacuation">🚤 Evacuation</option>
+                <option value="Fire Hazard">🔥 Fire Hazard</option>
+            </select>
+            <select id="admin-urgency">
+                <option value="Low">🟢 Low</option>
+                <option value="High">🟠 High</option>
+                <option value="Critical">🔴 Critical</option>
+            </select>
+            <button class="sos-btn" onclick="adminSendSOS()">Force Create SOS 📡</button>
+        </div>
+        <div id="map"></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map').setView([18.5204, 73.8567], 11);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        let adminMarker = L.marker([18.5204, 73.8567], { draggable: true }).addTo(map).bindPopup("Drag me to create a ticket! 📍").openPopup();
+
+        window.onload = () => {
+            loadUserProfile();
+            loadDashboard();
+        };
+
+        function loadUserProfile() {
+            const userName = localStorage.getItem('myUserName') || 'Administrator';
+            const userEmail = localStorage.getItem('myUserEmail') || '';
+            const userId = localStorage.getItem('myUserId');
+
+            document.getElementById('admin-name').innerText = userName;
+            document.getElementById('admin-badge-text').innerText = userEmail ? userEmail : '👑 Master Administrator';
+            document.getElementById('admin-avatar').innerText = userName.charAt(0).toUpperCase() || '👑';
+
+            if (userId) {
+                fetch(`/api/users/${userId}`)
+                    .then(res => {
+                        if (res.status === 404) {
+                            alert("🚨 Your account has been removed.");
+                            localStorage.clear();
+                            window.location.href = '/login.html';
+                            return null;
+                        }
+                        return res.json();
+                    })
+                    .then(user => {
+                        if (user && user.FullName) {
+                            document.getElementById('admin-name').innerText = user.FullName;
+                            document.getElementById('admin-badge-text').innerText = user.Email || '👑 Master Administrator';
+                            document.getElementById('admin-avatar').innerText = user.FullName.charAt(0).toUpperCase();
+                            localStorage.setItem('myUserName', user.FullName);
+                        }
+                    }).catch(() => {});
+            }
+        }
+
+        function logoutUser() {
+            if (confirm("Are you sure you want to log out?")) {
+                localStorage.clear();
+                window.location.href = '/login.html';
+            }
+        }
+
+        async function loadDashboard() {
+            try {
+                // 1. Fetch Tickets 🎟️
+                const tRes = await fetch('/api/tickets');
+                const tickets = await tRes.json();
+                const ticketList = document.getElementById('ticket-list');
+                ticketList.innerHTML = ''; 
+
+                map.eachLayer((layer) => { if (layer instanceof L.Marker && layer !== adminMarker) map.removeLayer(layer); });
+
+                tickets.forEach(ticket => {
+                    L.circleMarker([ticket.Latitude, ticket.Longitude], { 
+                        color: '#f43f5e', 
+                        radius: 8, 
+                        fillColor: '#f43f5e', 
+                        fillOpacity: 0.85, 
+                        weight: 2 
+                    }).addTo(map).bindPopup(`<b>Ticket #${ticket.RequestID}</b><br>${ticket.CategoryID}`);
+                    
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.style.borderLeftColor = '#f43f5e';
+                    card.innerHTML = `
+                        <h4>Ticket #${ticket.RequestID}</h4>
+                        <p><b>Category:</b> ${ticket.CategoryID} &nbsp;|&nbsp; <b>Status:</b> <span style="font-weight:700; color:#f43f5e;">${ticket.Status}</span></p>
+                        <button class="discard-btn" onclick="discardTicket(${ticket.RequestID})">Delete / Discard 🗑️</button>
+                    `;
+                    ticketList.appendChild(card);
+                });
+
+                // 2. Fetch Organizations 🏢
+                const oRes = await fetch('/api/organizations');
+                const orgs = await oRes.json();
+                const orgList = document.getElementById('org-list');
+                
+                if (orgs.length === 0) {
+                    orgList.innerHTML = `<p style="font-size: 13px; color: #64748b;">No volunteer organizations registered yet.</p>`;
+                } else {
+                    orgList.innerHTML = '';
+                    orgs.forEach(org => {
+                        const card = document.createElement('div');
+                        card.className = 'card';
+                        card.style.borderLeftColor = '#4f46e5';
+                        card.innerHTML = `
+                            <h4>${org.OrganizationName}</h4>
+                            <p><b>📞 Phone:</b> ${org.OrganizationPhone || 'N/A'}</p>
+                            <button class="ban-btn" onclick="banOrganization('${org.OrganizationName}')">Ban Organization 🚫</button>
+                        `;
+                        orgList.appendChild(card);
+                    });
+                }
+
+                // 3. Fetch All Users & Network Accounts 👥
+                const uRes = await fetch('/api/users');
+                const users = await uRes.json();
+                const userList = document.getElementById('user-list');
+                if (userList) {
+                    if (users.length === 0) {
+                        userList.innerHTML = `<p style="font-size: 13px; color: #64748b;">No accounts found.</p>`;
+                    } else {
+                        userList.innerHTML = '';
+                        users.forEach(u => {
+                            const card = document.createElement('div');
+                            card.className = 'card';
+                            
+                            let roleBadgeColor = '#0284c7';
+                            let roleIcon = '👤';
+                            if (u.Role === 'ADMIN') { roleBadgeColor = '#f43f5e'; roleIcon = '👑'; }
+                            else if (u.Role === 'VOLUNTEER') { roleBadgeColor = '#10b981'; roleIcon = '🚁'; }
+
+                            card.style.borderLeftColor = roleBadgeColor;
+                            
+                            let banButton = '';
+                            if (String(u.UserID) !== String(localStorage.getItem('myUserId'))) {
+                                banButton = `<button class="ban-btn" onclick="banUser(${u.UserID}, '${u.FullName}')">Ban Account 🚫</button>`;
+                            } else {
+                                banButton = `<span style="font-size:11.5px; font-weight:700; color:#f43f5e; display:inline-block; margin-top:6px;">👑 You (Current Session)</span>`;
+                            }
+
+                            card.innerHTML = `
+                                <h4>
+                                    <span>${u.FullName}</span>
+                                    <span style="font-size:11px; font-weight:700; background:${roleBadgeColor}15; color:${roleBadgeColor}; padding:2px 8px; border-radius:12px; border:1px solid ${roleBadgeColor}30;">
+                                        ${roleIcon} ${u.Role}
+                                    </span>
+                                </h4>
+                                <p><b>📧 Email:</b> ${u.Email} &nbsp;|&nbsp; <b>📞 Phone:</b> ${u.Phone || 'N/A'}</p>
+                                ${u.OrganizationName ? `<p><b>🏢 Organization:</b> ${u.OrganizationName}</p>` : ''}
+                                ${banButton}
+                            `;
+                            userList.appendChild(card);
+                        });
+                    }
+                }
+            } catch (error) { console.error("Error loading dashboard"); }
+        }
+
+        async function banUser(userId, userName) {
+            if (!confirm(`🚨 WARNING: Permanently ban and remove user '${userName}'?`)) return;
+            try {
+                const response = await fetch(`/api/users/${userId}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (response.ok) {
+                    alert(result.message);
+                    loadDashboard();
+                } else {
+                    alert(result.error);
+                }
+            } catch (error) { alert("❌ Failed to contact the server."); }
+        }
+
+        async function banOrganization(orgName) {
+            if (!confirm(`🚨 WARNING: Ban organization '${orgName}' and all associated volunteer accounts?`)) return;
+            try {
+                const response = await fetch(`/api/organizations/${encodeURIComponent(orgName)}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (response.ok) { 
+                    alert(result.message); 
+                    loadDashboard(); 
+                } else {
+                    alert(result.error);
+                }
+            } catch (error) { alert("❌ Failed to contact the server."); }
+        }
+
+        async function adminSendSOS() {
+            const pinPos = adminMarker.getLatLng();
+            const selectedCategory = document.getElementById('admin-category').value; 
+            const selectedUrgency = document.getElementById('admin-urgency').value;
+            try {
+                const response = await fetch('/api/tickets', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ latitude: pinPos.lat, longitude: pinPos.lng, categoryId: selectedCategory, urgencyLevel: selectedUrgency, requesterId: localStorage.getItem('myUserId') })
+                });
+                if (response.ok) { alert("✅ Ticket Force Created!"); loadDashboard(); }
+            } catch (error) { alert("❌ Failed to contact the server."); }
+        }
+
+        async function discardTicket(id) {
+            if (!confirm("Permanently delete this ticket?")) return;
+            try {
+                const response = await fetch(`/api/tickets/${id}`, { method: 'DELETE' });
+                if (response.ok) loadDashboard();
+            } catch (error) { alert("❌ Failed to discard ticket."); }
+        }
+
+        setInterval(loadDashboard, 5000); 
+    </script>
+</body>
+</html>

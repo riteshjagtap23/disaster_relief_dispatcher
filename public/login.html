@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disaster Relief - Auth</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-gradient: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            --accent-cyan: #06b6d4;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --glass-bg: rgba(255, 255, 255, 0.82);
+            --glass-border: rgba(255, 255, 255, 0.9);
+            --radius-lg: 20px;
+            --radius-md: 12px;
+            --shadow-glass: 0 20px 45px -10px rgba(79, 70, 229, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.8);
+        }
+
+        * { box-sizing: border-box; }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            margin: 0; 
+            display: flex; 
+            height: 100vh; 
+            background: linear-gradient(135deg, #f0f4ff 0%, #eef2ff 50%, #f0fdfa 100%); 
+            color: var(--text-main);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* Split Layout */
+        .left-panel { 
+            flex: 1.15; 
+            background: linear-gradient(135deg, rgba(30, 27, 75, 0.88) 0%, rgba(15, 23, 42, 0.92) 100%), 
+                        url('https://images.unsplash.com/photo-1599059813005-11265ba4b4ce?auto=format&fit=crop&w=1200&q=80') center/cover no-repeat; 
+            color: white; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center; 
+            padding: 60px 80px; 
+            position: relative;
+        }
+
+        .auth-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 6px 16px;
+            border-radius: 30px;
+            width: fit-content;
+            margin-bottom: 22px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .left-panel h1 { 
+            font-size: 48px; 
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.15;
+            margin: 0 0 16px 0; 
+        }
+
+        .left-panel p { 
+            font-size: 17px; 
+            color: #cbd5e1;
+            max-width: 85%; 
+            line-height: 1.7; 
+            font-weight: 400;
+        }
+
+        .home-link {
+            position: absolute;
+            top: 30px;
+            left: 80px;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.12);
+            padding: 8px 16px;
+            border-radius: 20px;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        .home-link:hover {
+            background: rgba(255, 255, 255, 0.22);
+            transform: translateX(-2px);
+        }
+        
+        .right-panel { 
+            flex: 1; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            background: transparent; 
+            padding: 40px;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        .auth-container { 
+            width: 100%; 
+            max-width: 430px; 
+            padding: 40px 36px; 
+            background: var(--glass-bg);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow-glass);
+            backdrop-filter: blur(24px) saturate(190%);
+            -webkit-backdrop-filter: blur(24px) saturate(190%);
+            animation: fadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .auth-container h2 { 
+            font-size: 28px; 
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: #1e1b4b; 
+            margin: 0 0 6px 0; 
+        }
+
+        .auth-container p { 
+            color: var(--text-muted); 
+            font-size: 14px;
+            margin: 0 0 28px 0; 
+        }
+        
+        input, select { 
+            width: 100%; 
+            padding: 13.5px 16px; 
+            margin: 8px 0 14px 0; 
+            border: 1.5px solid rgba(203, 213, 225, 0.8); 
+            border-radius: var(--radius-md); 
+            font-size: 14px; 
+            background: rgba(255, 255, 255, 0.9); 
+            box-sizing: border-box; 
+            font-family: inherit; 
+            transition: all 0.2s ease; 
+            color: var(--text-main);
+        }
+
+        input:focus, select:focus { 
+            border-color: var(--primary); 
+            outline: none; 
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.16); 
+            background: #ffffff; 
+        }
+        
+        button { 
+            width: 100%; 
+            padding: 15px 20px; 
+            margin-top: 18px; 
+            background: var(--primary-gradient); 
+            color: white; 
+            border: none; 
+            border-radius: var(--radius-md); 
+            font-size: 15.5px; 
+            font-weight: 700; 
+            letter-spacing: 0.01em;
+            cursor: pointer; 
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); 
+            box-shadow: 0 4px 16px rgba(79, 70, 229, 0.3); 
+            font-family: inherit; 
+        }
+
+        button:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 8px 24px rgba(79, 70, 229, 0.45); 
+            filter: brightness(1.08);
+        }
+
+        button:active { transform: translateY(0); }
+        
+        .toggle-text { 
+            margin-top: 24px; 
+            font-size: 14px; 
+            cursor: pointer; 
+            color: var(--primary); 
+            font-weight: 700; 
+            transition: all 0.2s ease; 
+            text-align: center; 
+        }
+
+        .toggle-text:hover { 
+            color: #1e1b4b; 
+            text-decoration: underline;
+        }
+
+        .hidden-field { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="left-panel">
+        <a href="/home.html" class="home-link">← Back to Home</a>
+        <div class="auth-badge">🚨 SECURE DISASTER NETWORK</div>
+        <h1>System Access</h1>
+        <p>Log in to access the Disaster Relief Command Center. Coordinate rescue efforts, dispatch volunteers, and manage emergency SOS tickets in real-time.</p>
+    </div>
+
+    <div class="right-panel">
+        <!-- LOGIN SCREEN 🔑 -->
+        <div class="auth-container" id="login-box">
+            <h2>Welcome Back</h2>
+            <p>Enter your credentials to continue.</p>
+            
+            <input type="email" id="login-email" placeholder="Email Address" required>
+            <input type="password" id="login-password" placeholder="Password" required>
+            
+            <button onclick="loginUser()">Log In 🔐</button>
+            <div class="toggle-text" onclick="toggleView()">New here? Create an Account</div>
+        </div>
+
+        <!-- SIGNUP SCREEN 📝 -->
+        <div class="auth-container" id="signup-box" style="display: none;">
+            <h2>Create Account</h2>
+            <p>Join the response network today.</p>
+            
+            <input type="text" id="signup-fullname" placeholder="Full Name" required>
+            <input type="email" id="signup-email" placeholder="Email Address" required>
+            <input type="tel" id="signup-phone" placeholder="Personal Phone Number" required>
+            <input type="password" id="signup-password" placeholder="Create Password" required>
+            
+            <select id="signup-role" onchange="checkRole()">
+                <option value="CITIZEN">Citizen</option>
+                <option value="VOLUNTEER">Volunteer</option>
+                <option value="ADMIN">Admin (Requires Code)</option>
+            </select>
+
+            <div id="volunteer-fields" class="hidden-field">
+                <input type="text" id="signup-org" placeholder="Organization Name">
+                <input type="tel" id="signup-org-phone" placeholder="Organization Phone 📞">
+            </div>
+            
+            <input type="password" id="signup-admin-code" class="hidden-field" placeholder="Master Admin Code 🚨" style="border-left: 4px solid #f43f5e;">
+            
+            <button onclick="signupUser()">Register ✨</button>
+            <div class="toggle-text" onclick="toggleView()">Already registered? Log In</div>
+        </div>
+    </div>
+
+    <script>
+        function toggleView() {
+            const loginBox = document.getElementById('login-box');
+            const signupBox = document.getElementById('signup-box');
+            if (loginBox.style.display === 'none') {
+                loginBox.style.display = 'block';
+                signupBox.style.display = 'none';
+            } else {
+                loginBox.style.display = 'none';
+                signupBox.style.display = 'block';
+            }
+        }
+
+        function checkRole() {
+            const role = document.getElementById('signup-role').value;
+            const volFields = document.getElementById('volunteer-fields');
+            const adminBox = document.getElementById('signup-admin-code');
+            
+            volFields.style.display = 'none';
+            adminBox.style.display = 'none';
+
+            if (role === 'VOLUNTEER') volFields.style.display = 'block';
+            else if (role === 'ADMIN') adminBox.style.display = 'block'; 
+        }
+
+        async function signupUser() {
+            const data = {
+                fullName: document.getElementById('signup-fullname').value,
+                email: document.getElementById('signup-email').value,
+                phone: document.getElementById('signup-phone').value,
+                password: document.getElementById('signup-password').value,
+                role: document.getElementById('signup-role').value,
+                organizationName: document.getElementById('signup-org').value,
+                orgPhone: document.getElementById('signup-org-phone').value,
+                adminCode: document.getElementById('signup-admin-code').value
+            };
+
+            const response = await fetch('/api/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+            const result = await response.json();
+            if (response.ok) { alert(result.message); toggleView(); } else alert(result.error);
+        }
+
+        async function loginUser() {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            const response = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+            const result = await response.json();
+            if (response.ok) {
+                // Save complete user profile in localStorage
+                localStorage.setItem('myUserId', result.userId);
+                localStorage.setItem('myUserName', result.fullName || 'User');
+                localStorage.setItem('myUserEmail', result.email || email);
+                localStorage.setItem('myUserRole', result.role);
+                if (result.organizationName) localStorage.setItem('myUserOrg', result.organizationName);
+
+                if (result.role === 'CITIZEN') window.location.href = '/citizen.html';
+                else if (result.role === 'VOLUNTEER') window.location.href = '/volunteer.html';
+                else if (result.role === 'ADMIN') window.location.href = '/admin.html';
+            } else alert(result.error);
+        }
+    </script>
+</body>
+</html>

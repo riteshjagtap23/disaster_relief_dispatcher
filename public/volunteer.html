@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Volunteer Dispatch</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-gradient: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            --accent-cyan: #06b6d4;
+            --success: #10b981;
+            --success-gradient: linear-gradient(135deg, #34d399 0%, #059669 100%);
+            --danger: #f43f5e;
+            --danger-gradient: linear-gradient(135deg, #fb7185 0%, #f43f5e 100%);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --glass-bg: rgba(255, 255, 255, 0.75);
+            --glass-card: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.85);
+            --glass-shadow: 0 8px 32px 0 rgba(79, 70, 229, 0.08);
+            --radius-lg: 20px;
+            --radius-md: 14px;
+            --radius-sm: 8px;
+            --shadow-modal: 0 25px 50px -12px rgba(30, 41, 59, 0.25);
+        }
+
+        * { box-sizing: border-box; }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            margin: 0; 
+            display: flex; 
+            height: 100vh; 
+            background: linear-gradient(135deg, #eef2ff 0%, #f0fdfa 50%, #f8fafc 100%); 
+            color: var(--text-main); 
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* Glass Sidebar */
+        #sidebar { 
+            width: 420px; 
+            min-width: 420px; 
+            background: var(--glass-bg); 
+            padding: 26px 24px; 
+            box-shadow: var(--glass-shadow); 
+            z-index: 1000; 
+            display: flex; 
+            flex-direction: column; 
+            overflow-y: auto; 
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-right: 1px solid var(--glass-border);
+        }
+
+        #sidebar::-webkit-scrollbar { width: 5px; }
+        #sidebar::-webkit-scrollbar-track { background: transparent; }
+        #sidebar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        #sidebar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Responder Profile Card 👤 */
+        .profile-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--glass-border);
+            margin-bottom: 18px;
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        .profile-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 15px;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+        }
+
+        .profile-info h4 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 700;
+            color: #1e1b4b;
+        }
+
+        .profile-info p {
+            margin: 2px 0 0 0;
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        .logout-btn {
+            background: #fee2e2;
+            color: #be123c;
+            border: 1px solid #fecdd3;
+            padding: 6px 12px;
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            font-size: 11.5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .logout-btn:hover {
+            background: var(--danger-gradient);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 2px 8px rgba(244, 63, 94, 0.3);
+        }
+
+        .radar-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #4f46e5;
+            background: rgba(99, 102, 241, 0.12);
+            padding: 5px 12px;
+            border-radius: 30px;
+            width: fit-content;
+            margin-bottom: 8px;
+            border: 1px solid rgba(99, 102, 241, 0.25);
+        }
+
+        .radar-ping {
+            width: 7px;
+            height: 7px;
+            background: #4f46e5;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.7);
+            animation: radarPulse 2s infinite;
+        }
+
+        @keyframes radarPulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(79, 70, 229, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+        }
+
+        h2 { 
+            color: #1e1b4b; 
+            font-size: 24px; 
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin: 0 0 6px 0; 
+        }
+
+        .subtitle { 
+            color: var(--text-muted); 
+            font-size: 13px; 
+            margin-bottom: 20px; 
+            line-height: 1.5;
+        }
+
+        /* Ticket Cards */
+        .ticket { 
+            background: var(--glass-card); 
+            padding: 20px; 
+            margin-bottom: 16px; 
+            border-radius: var(--radius-md); 
+            border: 1px solid var(--glass-border); 
+            border-left: 4px solid var(--danger); 
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03), inset 0 1px 1px rgba(255, 255, 255, 0.8); 
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(12px);
+        }
+
+        .ticket:hover {
+            transform: translateY(-3px);
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 10px 25px -3px rgba(79, 70, 229, 0.12);
+            border-color: rgba(99, 102, 241, 0.4);
+        }
+
+        .ticket h3 { 
+            margin: 0 0 8px 0; 
+            font-size: 16.5px; 
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+
+        .ticket p { 
+            margin: 5px 0; 
+            font-size: 13px; 
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .ticket p b {
+            color: var(--text-main);
+        }
+
+        .status-badge { 
+            color: white; 
+            padding: 4px 10px; 
+            border-radius: 20px; 
+            font-weight: 700; 
+            font-size: 11px; 
+            letter-spacing: 0.04em;
+            display: inline-block;
+        }
+
+        .action-btn { 
+            margin-top: 14px; 
+            padding: 12px 16px; 
+            color: white; 
+            font-weight: 700; 
+            font-size: 13.5px; 
+            letter-spacing: 0.01em;
+            border: none; 
+            border-radius: var(--radius-sm); 
+            cursor: pointer; 
+            width: 100%; 
+            transition: all 0.2s ease; 
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25); 
+            font-family: inherit;
+        }
+
+        .action-btn:hover { 
+            transform: translateY(-1px); 
+            box-shadow: 0 6px 18px rgba(79, 70, 229, 0.35); 
+        }
+
+        .action-btn:active { transform: translateY(0); }
+        
+        /* Map Area */
+        #map-area { 
+            width: calc(100% - 420px); 
+            height: 100%; 
+            position: relative; 
+        }
+
+        #map { width: 100%; height: 100%; }
+
+        /* Modal Overlay */
+        .modal-overlay { 
+            display: none; 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: rgba(15, 23, 42, 0.6); 
+            z-index: 2000; 
+            justify-content: center; 
+            align-items: center; 
+            backdrop-filter: blur(14px) saturate(180%); 
+            -webkit-backdrop-filter: blur(14px) saturate(180%);
+        }
+
+        .modal-content { 
+            background: rgba(255, 255, 255, 0.9); 
+            padding: 38px 34px; 
+            border-radius: var(--radius-lg); 
+            text-align: center; 
+            width: 410px; 
+            box-shadow: var(--shadow-modal); 
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(20px);
+            animation: modalPop 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes modalPop {
+            from { transform: scale(0.94); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-content input { 
+            width: 100%; 
+            padding: 14px 16px; 
+            font-size: 15px; 
+            margin: 20px 0 24px 0; 
+            border: 1.5px solid rgba(203, 213, 225, 0.8); 
+            border-radius: var(--radius-md); 
+            font-family: inherit; 
+            transition: all 0.2s ease; 
+            text-align: center; 
+            background: rgba(248, 250, 252, 0.9);
+            box-sizing: border-box;
+            color: var(--text-main);
+        }
+
+        .modal-content input:focus { 
+            border-color: var(--primary); 
+            outline: none; 
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.16);
+            background: #ffffff;
+        }
+        
+        .btn-group { 
+            display: flex; 
+            justify-content: space-between; 
+            gap: 14px; 
+        }
+
+        .confirm-btn { 
+            background: var(--success-gradient); 
+            color: white; 
+            border: none; 
+            padding: 13.5px; 
+            width: 50%; 
+            border-radius: var(--radius-md); 
+            font-weight: 700; 
+            cursor: pointer; 
+            font-size: 14.5px; 
+            transition: all 0.2s ease; 
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+            font-family: inherit;
+        }
+
+        .confirm-btn:hover { 
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35);
+        }
+
+        .cancel-btn { 
+            background: rgba(241, 245, 249, 0.9); 
+            color: #475569; 
+            border: 1px solid rgba(203, 213, 225, 0.8); 
+            padding: 13.5px; 
+            width: 50%; 
+            border-radius: var(--radius-md); 
+            font-weight: 600; 
+            cursor: pointer; 
+            font-size: 14.5px; 
+            transition: all 0.2s ease; 
+            font-family: inherit;
+        }
+
+        .cancel-btn:hover { 
+            background: #e2e8f0; 
+            color: #0f172a;
+        }
+
+        .leaflet-popup-content-wrapper {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 13px;
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar">
+        <!-- Responder Profile Card 👤 -->
+        <div class="profile-card">
+            <div class="profile-left">
+                <div class="avatar" id="vol-avatar">V</div>
+                <div class="profile-info">
+                    <h4 id="vol-name">Volunteer</h4>
+                    <p id="vol-org-text">🏢 First Responder</p>
+                </div>
+            </div>
+            <button class="logout-btn" onclick="logoutUser()">Log Out 🚪</button>
+        </div>
+
+        <div class="radar-badge"><span class="radar-ping"></span> Live Radar Active</div>
+        <h2>🚁 Dispatch Center</h2>
+        <p class="subtitle">Monitor incoming SOS broadcasts and deploy rescue units.</p>
+        <div id="ticket-list">Fetching active alerts...</div>
+    </div>
+    
+    <div id="map-area">
+        <div id="map"></div>
+    </div>
+
+    <!-- Modal Popup ⏱️ -->
+    <div class="modal-overlay" id="time-modal">
+        <div class="modal-content">
+            <h2 style="margin-top: 0; color: #1e1b4b; font-size: 22px; font-weight: 800;">Set Arrival Time 🚁</h2>
+            <p style="color: var(--text-muted); font-size: 13.5px; margin: 6px 0 0 0;">Type the required time (e.g., "15 mins" or "1 hour"):</p>
+            
+            <input type="text" id="custom-eta-input" placeholder="e.g. 20 mins">
+            
+            <div class="btn-group">
+                <button class="confirm-btn" onclick="submitClaim()">Confirm ✅</button>
+                <button class="cancel-btn" onclick="closeModal()">Cancel ❌</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map').setView([18.5204, 73.8567], 11);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        let activeTicketId = null; 
+
+        window.onload = () => {
+            loadUserProfile();
+            loadDashboard();
+        };
+
+        function loadUserProfile() {
+            const userName = localStorage.getItem('myUserName') || 'Volunteer Responder';
+            const userOrg = localStorage.getItem('myUserOrg') || 'Independent Responder';
+            const userRole = localStorage.getItem('myUserRole') || 'VOLUNTEER';
+            const userId = localStorage.getItem('myUserId');
+
+            document.getElementById('vol-name').innerText = userName;
+            document.getElementById('vol-org-text').innerText = userOrg ? `🏢 ${userOrg}` : `🚁 ${userRole}`;
+            document.getElementById('vol-avatar').innerText = userName.charAt(0).toUpperCase();
+
+            if (userId) {
+                fetch(`/api/users/${userId}`)
+                    .then(res => {
+                        if (res.status === 404) {
+                            alert("🚨 Your account has been removed or banned by the administrator.");
+                            localStorage.clear();
+                            window.location.href = '/login.html';
+                            return null;
+                        }
+                        return res.json();
+                    })
+                    .then(user => {
+                        if (user && user.FullName) {
+                            document.getElementById('vol-name').innerText = user.FullName;
+                            document.getElementById('vol-org-text').innerText = user.OrganizationName ? `🏢 ${user.OrganizationName}` : `🚁 ${user.Role}`;
+                            document.getElementById('vol-avatar').innerText = user.FullName.charAt(0).toUpperCase();
+                            localStorage.setItem('myUserName', user.FullName);
+                            if (user.OrganizationName) localStorage.setItem('myUserOrg', user.OrganizationName);
+                        }
+                    }).catch(() => {});
+            }
+        }
+
+        function logoutUser() {
+            if (confirm("Are you sure you want to log out?")) {
+                localStorage.clear();
+                window.location.href = '/login.html';
+            }
+        }
+
+        async function loadDashboard() {
+            try {
+                const response = await fetch('/api/tickets');
+                const tickets = await response.json();
+                const ticketList = document.getElementById('ticket-list');
+                ticketList.innerHTML = ''; 
+
+                map.eachLayer((layer) => { if (layer instanceof L.Marker) map.removeLayer(layer); });
+
+                tickets.forEach(ticket => {
+                    L.marker([ticket.Latitude, ticket.Longitude]).addTo(map).bindPopup(`<b>Ticket #${ticket.RequestID}</b><br>${ticket.CategoryID}`);
+
+                    const isPending = ticket.Status === 'Pending';
+                    const isClaimed = ticket.Status === 'Claimed';
+                    
+                    let statusColor = '#10b981'; 
+                    let cardBg = 'rgba(255, 255, 255, 0.85)';
+                    if (isPending) { statusColor = '#f43f5e'; cardBg = 'rgba(255, 255, 255, 0.9)'; } 
+                    if (isClaimed) { statusColor = '#4f46e5'; cardBg = 'rgba(240, 244, 255, 0.9)'; } 
+
+                    let buttonHTML = '';
+                    if (isPending) {
+                        buttonHTML = `<button class="action-btn" style="background:linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);" onclick="openModal(${ticket.RequestID})">Claim Ticket ✋</button>`;
+                    } else if (isClaimed) {
+                        buttonHTML = `<p style="color:#4f46e5; font-weight:600; font-size:13px; margin-top: 14px; background: rgba(99, 102, 241, 0.08); padding: 12px; border-radius: 8px; border: 1px solid rgba(99, 102, 241, 0.2);">
+                            ✋ Claimed | ETA: ${ticket.ETA}<br>
+                            <span style="color: #64748b; font-size: 12px; font-weight: normal;">Pending Citizen Resolution</span>
+                        </p>`;
+                    }
+
+                    const ticketCard = document.createElement('div');
+                    ticketCard.className = 'ticket';
+                    ticketCard.style.backgroundColor = cardBg;
+                    ticketCard.style.borderLeftColor = statusColor;
+                    
+                    ticketCard.innerHTML = `
+                        <h3 style="color:${statusColor}">Ticket #${ticket.RequestID}</h3>
+                        <p><b>Category:</b> ${ticket.CategoryID}</p>
+                        <p><b>Urgency:</b> ${ticket.UrgencyLevel}</p>
+                        <p style="margin-top: 10px;"><span class="status-badge" style="background-color:${statusColor}">${ticket.Status.toUpperCase()}</span></p>
+                        ${buttonHTML}
+                    `;
+                    ticketList.appendChild(ticketCard);
+                });
+            } catch (error) { console.error("Error loading dashboard"); }
+        }
+
+        function openModal(ticketId) {
+            activeTicketId = ticketId;
+            document.getElementById('custom-eta-input').value = ""; 
+            document.getElementById('time-modal').style.display = 'flex'; 
+        }
+
+        function closeModal() {
+            document.getElementById('time-modal').style.display = 'none'; 
+            activeTicketId = null;
+        }
+
+        async function submitClaim() {
+            const timeText = document.getElementById('custom-eta-input').value.trim();
+            if (!timeText) { alert("⚠️ Please type a valid time requirement!"); return; }
+
+            const currentTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const finalEtaString = `${currentTime} (Needs ${timeText})`;
+            const volunteerId = localStorage.getItem('myUserId');
+
+            try {
+                const response = await fetch(`/api/tickets/${activeTicketId}/claim`, { 
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ eta: finalEtaString, volunteerId: volunteerId }) 
+                });
+
+                if (!response.ok) { alert("❌ Server Error."); return; }
+                closeModal(); 
+                loadDashboard(); 
+            } catch (error) { alert("❌ Failed to contact the server."); }
+        }
+
+        setInterval(loadDashboard, 5000); 
+    </script>
+</body>
+</html>

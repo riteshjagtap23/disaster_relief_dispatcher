@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disaster Relief - Citizen</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-gradient: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            --accent-cyan: #06b6d4;
+            --danger: #f43f5e;
+            --danger-gradient: linear-gradient(135deg, #fb7185 0%, #f43f5e 100%);
+            --success: #10b981;
+            --success-gradient: linear-gradient(135deg, #34d399 0%, #059669 100%);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --glass-bg: rgba(255, 255, 255, 0.75);
+            --glass-card: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.85);
+            --glass-shadow: 0 8px 32px 0 rgba(79, 70, 229, 0.08);
+            --radius-lg: 20px;
+            --radius-md: 14px;
+            --radius-sm: 8px;
+        }
+
+        * { box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            margin: 0; 
+            display: flex; 
+            height: 100vh; 
+            background: linear-gradient(135deg, #eef2ff 0%, #f0fdfa 50%, #f8fafc 100%); 
+            color: var(--text-main); 
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* Glass Sidebar Layout */
+        #sidebar { 
+            width: 420px; 
+            min-width: 420px; 
+            background: var(--glass-bg); 
+            padding: 26px 24px; 
+            box-shadow: var(--glass-shadow); 
+            z-index: 1000; 
+            display: flex; 
+            flex-direction: column; 
+            overflow-y: auto; 
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-right: 1px solid var(--glass-border);
+        }
+
+        #sidebar::-webkit-scrollbar { width: 5px; }
+        #sidebar::-webkit-scrollbar-track { background: transparent; }
+        #sidebar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        #sidebar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* User Profile Glass Card 👤 */
+        .profile-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--glass-border);
+            margin-bottom: 18px;
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        .profile-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 15px;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+        }
+
+        .profile-info h4 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 700;
+            color: #1e1b4b;
+        }
+
+        .profile-info p {
+            margin: 2px 0 0 0;
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        .logout-btn {
+            background: #fee2e2;
+            color: #be123c;
+            border: 1px solid #fecdd3;
+            padding: 6px 12px;
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            font-size: 11.5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .logout-btn:hover {
+            background: var(--danger-gradient);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 2px 8px rgba(244, 63, 94, 0.3);
+        }
+
+        .emergency-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #e11d48;
+            background: rgba(244, 63, 94, 0.12);
+            padding: 5px 12px;
+            border-radius: 30px;
+            width: fit-content;
+            margin-bottom: 8px;
+            border: 1px solid rgba(244, 63, 94, 0.25);
+        }
+
+        .pulse-beacon {
+            width: 7px;
+            height: 7px;
+            background: #f43f5e;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7);
+            animation: pulseBeacon 1.8s infinite;
+        }
+
+        @keyframes pulseBeacon {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 7px rgba(244, 63, 94, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+        }
+
+        h2 { 
+            color: #be123c; 
+            font-size: 24px; 
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin: 0 0 6px 0; 
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .subtitle { 
+            color: var(--text-muted); 
+            font-size: 13px; 
+            margin-bottom: 20px; 
+            line-height: 1.5;
+        }
+
+        /* Form Controls */
+        #controls-section label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        select { 
+            width: 100%; 
+            padding: 13px 16px; 
+            margin-bottom: 16px; 
+            border: 1.5px solid rgba(203, 213, 225, 0.8); 
+            border-radius: var(--radius-md); 
+            font-size: 14px; 
+            font-family: inherit; 
+            background: rgba(255, 255, 255, 0.9); 
+            color: var(--text-main); 
+            outline: none;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.16);
+            background: #ffffff;
+        }
+
+        .gps-btn { 
+            background: rgba(241, 245, 249, 0.9); 
+            color: #334155; 
+            width: 100%; 
+            padding: 13.5px; 
+            border: 1px solid rgba(203, 213, 225, 0.8); 
+            border-radius: var(--radius-md); 
+            font-size: 14px; 
+            font-weight: 600; 
+            letter-spacing: 0.01em;
+            cursor: pointer; 
+            margin-bottom: 14px; 
+            transition: all 0.2s ease; 
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .gps-btn:hover { 
+            background: #e2e8f0; 
+            color: #0f172a;
+        }
+
+        .sos-btn { 
+            background: var(--danger-gradient); 
+            color: white; 
+            width: 100%; 
+            padding: 16px; 
+            border: none; 
+            border-radius: var(--radius-md); 
+            font-size: 16px; 
+            font-weight: 800; 
+            letter-spacing: 0.03em;
+            cursor: pointer; 
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); 
+            box-shadow: 0 6px 20px rgba(244, 63, 94, 0.35); 
+            font-family: inherit;
+        }
+
+        .sos-btn:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 10px 28px rgba(244, 63, 94, 0.5);
+            filter: brightness(1.06);
+        }
+
+        .sos-btn:active { transform: translateY(0); }
+        
+        /* Pre-Arrival Guidelines */
+        .guidelines { 
+            background: rgba(240, 253, 244, 0.9); 
+            padding: 18px; 
+            border-radius: var(--radius-md); 
+            margin-top: auto; 
+            border: 1px solid #bbf7d0;
+            border-left: 4px solid var(--success); 
+            backdrop-filter: blur(10px);
+        }
+
+        .guidelines h4 { 
+            margin: 0 0 8px 0; 
+            color: #15803d; 
+            font-size: 13.5px;
+            font-weight: 700;
+        }
+
+        .guidelines ul { 
+            padding-left: 18px; 
+            margin: 0; 
+            font-size: 12.5px; 
+            color: #1e293b; 
+            line-height: 1.65; 
+        }
+
+        /* Live Status Panel (Frosted Glass HUD) 📡 */
+        .status-box { 
+            display: none; 
+            background: rgba(255, 255, 255, 0.92); 
+            padding: 28px 24px; 
+            border-radius: var(--radius-lg); 
+            border: 1.5px solid rgba(199, 210, 254, 0.9); 
+            text-align: center; 
+            box-shadow: 0 12px 30px -6px rgba(79, 70, 229, 0.15); 
+            animation: fadeIn 0.3s ease;
+            backdrop-filter: blur(16px);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .live-status { 
+            color: #e11d48; 
+            font-weight: 800; 
+            font-size: 20px; 
+            margin: 0 0 8px 0; 
+            letter-spacing: -0.02em;
+        }
+
+        #live-timer { 
+            font-family: 'JetBrains Mono', monospace; 
+            font-weight: 800; 
+            font-size: 28px; 
+            background: #0f172a; 
+            padding: 12px 24px; 
+            border-radius: var(--radius-md); 
+            color: #38bdf8; 
+            display: inline-block; 
+            margin: 14px 0 8px 0; 
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.5), 0 0 15px rgba(56, 189, 248, 0.2);
+            letter-spacing: 0.06em;
+        }
+
+        .resolve-btn { 
+            background: var(--success-gradient); 
+            color: white; 
+            width: 100%; 
+            padding: 14px; 
+            border: none; 
+            border-radius: var(--radius-md); 
+            font-weight: 700; 
+            font-size: 14.5px; 
+            cursor: pointer; 
+            margin-top: 18px; 
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+            font-family: inherit;
+        }
+
+        .resolve-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 22px rgba(16, 185, 129, 0.35);
+        }
+
+        .contact-card { 
+            background: rgba(248, 250, 252, 0.95); 
+            padding: 18px; 
+            border-radius: var(--radius-md); 
+            text-align: left; 
+            margin-top: 16px; 
+            border: 1px solid rgba(226, 232, 240, 0.9); 
+            font-size: 13.5px; 
+            line-height: 1.8;
+            color: var(--text-main);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        /* Map Area */
+        #map-area { 
+            width: calc(100% - 420px); 
+            height: 100%; 
+            position: relative; 
+        }
+
+        #map { width: 100%; height: 100%; }
+
+        .leaflet-popup-content-wrapper {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 13px;
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar">
+        <!-- Profile Header Bar 👤 -->
+        <div class="profile-card">
+            <div class="profile-left">
+                <div class="avatar" id="user-avatar">C</div>
+                <div class="profile-info">
+                    <h4 id="user-name">Citizen</h4>
+                    <p id="user-role">🚨 Citizen Access</p>
+                </div>
+            </div>
+            <button class="logout-btn" onclick="logoutUser()">Log Out 🚪</button>
+        </div>
+
+        <div class="emergency-badge"><span class="pulse-beacon"></span> Citizen Emergency Portal</div>
+        <h2>🚨 SOS Request</h2>
+        <p class="subtitle">Securely dispatch your location to nearby emergency response organizations.</p>
+
+        <!-- Default Controls -->
+        <div id="controls-section">
+            <label style="font-size: 12px; font-weight: 700; color: #64748b;">Emergency Category</label>
+            <select id="category-id">
+                <option value="Medical Rescue">🚑 Medical Rescue</option>
+                <option value="Food & Water">🍞 Food & Water Supply</option>
+                <option value="Evacuation">🚤 Emergency Evacuation</option>
+                <option value="Fire Hazard">🔥 Fire / Hazard</option>
+            </select>
+
+            <label style="font-size: 12px; font-weight: 700; color: #64748b;">Severity Level</label>
+            <select id="urgency-level">
+                <option value="Low">🟢 Low - Non-Life Threatening</option>
+                <option value="High">🟠 High - Urgent Assistance</option>
+                <option value="Critical">🔴 Critical - Immediate Danger</option>
+            </select>
+
+            <button class="gps-btn" onclick="useGPS()">📍 Auto-Locate Device</button>
+            <button class="sos-btn" onclick="sendSOS()">BROADCAST SOS 🚨</button>
+        </div>
+
+        <!-- Live Tracker Panel -->
+        <div id="resolve-section" class="status-box">
+            <h3 id="citizen-status" class="live-status">⏳ Broadcasting...</h3>
+            <p id="citizen-eta-text" style="font-size: 13.5px; color: #64748b; margin: 0;">Waiting for dispatch center.</p>
+            
+            <div id="citizen-eta-container"></div>
+            
+            <button class="resolve-btn" onclick="resolveMyTicket()">✅ Mark as Resolved</button>
+        </div>
+
+        <!-- Professional Guidelines -->
+        <div class="guidelines" id="guidelines-box">
+            <h4>📋 Pre-Arrival Guidelines</h4>
+            <ul>
+                <li>Ensure you are in a safe, visible location.</li>
+                <li>Keep your phone line open and battery saved.</li>
+                <li>If medical, do not move the injured unless in immediate danger.</li>
+                <li>Prepare identifying details for the rescue team.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div id="map-area">
+        <div id="map"></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map').setView([18.5204, 73.8567], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        let currentMarker = L.marker([18.5204, 73.8567], { draggable: true }).addTo(map).bindPopup("Drag pin to exact location. 📍").openPopup();
+
+        let myTicketId = localStorage.getItem('activeTicketId'); 
+        let trackerInterval = null; 
+        let liveCountdownTimer = null; 
+
+        window.onload = () => {
+            loadUserProfile();
+
+            if (myTicketId) {
+                document.getElementById('controls-section').style.display = 'none';
+                document.getElementById('guidelines-box').style.display = 'none';
+                document.getElementById('resolve-section').style.display = 'block';
+                checkMyStatus(); 
+                trackerInterval = setInterval(checkMyStatus, 5000); 
+            }
+        };
+
+        function loadUserProfile() {
+            const userName = localStorage.getItem('myUserName') || 'Citizen';
+            const userEmail = localStorage.getItem('myUserEmail') || '';
+            const userRole = localStorage.getItem('myUserRole') || 'CITIZEN';
+            const userId = localStorage.getItem('myUserId');
+
+            document.getElementById('user-name').innerText = userName;
+            document.getElementById('user-role').innerText = userEmail ? userEmail : `🚨 ${userRole}`;
+            document.getElementById('user-avatar').innerText = userName.charAt(0).toUpperCase();
+
+            if (userId) {
+                fetch(`/api/users/${userId}`)
+                    .then(res => {
+                        if (res.status === 404) {
+                            alert("🚨 Your account has been removed or banned by the administrator.");
+                            localStorage.clear();
+                            window.location.href = '/login.html';
+                            return null;
+                        }
+                        return res.json();
+                    })
+                    .then(user => {
+                        if (user && user.FullName) {
+                            document.getElementById('user-name').innerText = user.FullName;
+                            document.getElementById('user-role').innerText = user.Email || user.Role;
+                            document.getElementById('user-avatar').innerText = user.FullName.charAt(0).toUpperCase();
+                            localStorage.setItem('myUserName', user.FullName);
+                            localStorage.setItem('myUserEmail', user.Email);
+                        }
+                    }).catch(() => {});
+            }
+        }
+
+        function logoutUser() {
+            if (confirm("Are you sure you want to log out?")) {
+                localStorage.clear();
+                window.location.href = '/login.html';
+            }
+        }
+
+        function useGPS() {
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition((position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    map.setView([lat, lng], 15);
+                    currentMarker.setLatLng([lat, lng]);
+                }, () => { alert("GPS failed."); }, { enableHighAccuracy: true });
+            }
+        }
+
+        async function sendSOS() {
+            const pinPos = currentMarker.getLatLng();
+            const category = document.getElementById('category-id').value; 
+            const urgency = document.getElementById('urgency-level').value;
+
+            try {
+                const response = await fetch('/api/tickets', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ latitude: pinPos.lat, longitude: pinPos.lng, categoryId: category, urgencyLevel: urgency, requesterId: localStorage.getItem('myUserId') })
+                });
+
+                const result = await response.json();
+                myTicketId = result.ticketId;
+                localStorage.setItem('activeTicketId', myTicketId);
+                
+                document.getElementById('controls-section').style.display = 'none';
+                document.getElementById('guidelines-box').style.display = 'none';
+                document.getElementById('resolve-section').style.display = 'block';
+                currentMarker.bindPopup("<b>🚨 Broadcasting...</b>").openPopup();
+                
+                trackerInterval = setInterval(checkMyStatus, 5000);
+            } catch (error) { alert("❌ Server Error."); }
+        }
+
+        function startLiveTimer(durationText) {
+            if (liveCountdownTimer) clearInterval(liveCountdownTimer);
+
+            let targetTime = localStorage.getItem(`targetEndTime_${myTicketId}`);
+
+            if (!targetTime) {
+                let totalSeconds = 0;
+                const hourMatch = durationText.match(/(\d+)\s*(h|hr|hour)/i);
+                const minMatch = durationText.match(/(\d+)\s*(m|min|minute)/i);
+
+                if (hourMatch) totalSeconds += parseInt(hourMatch[1]) * 3600;
+                if (minMatch) totalSeconds += parseInt(minMatch[1]) * 60;
+
+                if (totalSeconds === 0) {
+                    const timerUI = document.getElementById('live-timer');
+                    if (timerUI) timerUI.innerText = durationText;
+                    return;
+                }
+
+                targetTime = Date.now() + (totalSeconds * 1000);
+                localStorage.setItem(`targetEndTime_${myTicketId}`, targetTime);
+            } else { targetTime = parseInt(targetTime); }
+
+            liveCountdownTimer = setInterval(() => {
+                let remaining = Math.round((targetTime - Date.now()) / 1000);
+                const timerUI = document.getElementById('live-timer');
+                if (!timerUI) return; 
+
+                if (remaining <= 0) {
+                    clearInterval(liveCountdownTimer);
+                    timerUI.innerText = "ARRIVING NOW";
+                    timerUI.style.background = "#f43f5e";
+                    timerUI.style.color = "#ffffff";
+                    return;
+                }
+
+                let h = Math.floor(remaining / 3600);
+                let m = Math.floor((remaining % 3600) / 60);
+                let s = remaining % 60;
+                
+                let formattedTime = "";
+                if (h > 0) formattedTime += h + "h ";
+                formattedTime += (m < 10 ? "0" : "") + m + "m ";
+                formattedTime += (s < 10 ? "0" : "") + s + "s";
+                timerUI.innerText = formattedTime;
+            }, 1000);
+        }
+
+        async function checkMyStatus() {
+            if (!myTicketId) return;
+
+            try {
+                const response = await fetch(`/api/tickets/${myTicketId}`);
+                const ticket = await response.json();
+
+                if (ticket.Status === 'Claimed') {
+                    document.getElementById('citizen-status').innerText = "🚁 Unit Dispatched";
+                    document.getElementById('citizen-status').style.color = "#4f46e5"; 
+                    document.getElementById('citizen-eta-text').innerText = "Rescue team is en route to your location.";
+                    
+                    let timeRemainingText = ticket.ETA;
+                    let dispatchTime = ticket.ETA;
+
+                    if (ticket.ETA && ticket.ETA.includes('(Needs ')) {
+                        dispatchTime = ticket.ETA.split(' (')[0];
+                        timeRemainingText = ticket.ETA.split('(Needs ')[1].replace(')', '');
+                    }
+                    
+                    const responderName = ticket.VolName || 'Disaster Relief Responder';
+                    const organizationName = ticket.VolOrg || 'First Response Network';
+                    const contactPhone = ticket.VolOrgPhone || ticket.VolPhone || 'Emergency Hotline';
+
+                    document.getElementById('citizen-eta-container').innerHTML = `
+                        <div id="live-timer">${timeRemainingText}</div>
+                        <p style="font-size: 12px; color: #94a3b8; margin: 0 0 15px 0;">Dispatched at ${dispatchTime}</p>
+                        
+                        <div class="contact-card">
+                            <div style="font-size: 11px; font-weight: 800; color: #4f46e5; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">🚑 Assigned Rescue Unit</div>
+                            <b>🏢 Organization:</b> <span style="color:#1e1b4b; font-weight:700;">${organizationName}</span><br>
+                            <b>🧑‍🚒 Lead Responder:</b> ${responderName}<br>
+                            <b>📞 Direct Line:</b> <a href="tel:${contactPhone}" style="color: #4f46e5; font-weight: 700; text-decoration: none;">${contactPhone}</a>
+                        </div>
+                    `;
+                    
+                    currentMarker.bindPopup(`<b>🚁 Rescue Unit Inbound</b><br>Org: ${organizationName}`).openPopup();
+                    startLiveTimer(timeRemainingText);
+                    clearInterval(trackerInterval); 
+                }
+            } catch (error) { console.error("Error checking status"); }
+        }
+
+        async function resolveMyTicket() {
+            if (!myTicketId) return;
+            try {
+                await fetch(`/api/tickets/${myTicketId}/resolve`, { method: 'PATCH' });
+                
+                clearInterval(trackerInterval);
+                if (liveCountdownTimer) clearInterval(liveCountdownTimer); 
+                
+                localStorage.removeItem('activeTicketId');
+                localStorage.removeItem(`targetEndTime_${myTicketId}`);
+                myTicketId = null;
+
+                document.getElementById('resolve-section').style.display = 'none';
+                document.getElementById('controls-section').style.display = 'block';
+                document.getElementById('guidelines-box').style.display = 'block';
+                document.getElementById('citizen-eta-container').innerHTML = '';
+                
+                document.getElementById('citizen-status').innerText = "⏳ Broadcasting...";
+                document.getElementById('citizen-status').style.color = "#f43f5e";
+                document.getElementById('citizen-eta-text').innerText = "Waiting for dispatch center.";
+                
+                currentMarker.bindPopup("<b>✅ Emergency Concluded</b>").openPopup();
+            } catch (error) { alert("❌ Failed to resolve."); }
+        }
+    </script>
+</body>
+</html>
