@@ -312,6 +312,7 @@
             if (response.ok) {
                 // Save complete user profile in localStorage
                 localStorage.setItem('myUserId', result.userId);
+                if (result.token) localStorage.setItem('myAuthToken', result.token);
                 localStorage.setItem('myUserName', result.fullName || 'User');
                 localStorage.setItem('myUserEmail', result.email || email);
                 localStorage.setItem('myUserRole', result.role);

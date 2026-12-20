@@ -11,6 +11,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const MASTER_ADMIN_CODE = process.env.MASTER_ADMIN_CODE || "Admin123";
 const DB_PATH = process.env.DATABASE_FILE || path.join(__dirname, 'disaster_relief.db');
+const AUTH_SECRET = process.env.AUTH_SECRET || crypto.createHash('sha256').update(MASTER_ADMIN_CODE).digest('hex');
 
 // --- MIDDLEWARES ---
 app.use(cors({
@@ -54,6 +55,37 @@ function verifyPassword(password, storedHash) {
 
 function sanitize(str) {
     return typeof str === 'string' ? str.trim() : str;
+}
+
+function createAuthToken(user) {
+    const payload = Buffer.from(JSON.stringify({
+        userId: user.UserID,
+        role: user.Role,
+        exp: Date.now() + 24 * 60 * 60 * 1000
+    })).toString('base64url');
+    const sig = crypto.createHmac('sha256', AUTH_SECRET).update(payload).digest('base64url');
+    return `${payload}.${sig}`;
+}
+
+function verifyAuthToken(token) {
+    if (!token || !token.includes('.')) return null;
+    const [payload, sig] = token.split('.');
+    const expectedSig = crypto.createHmac('sha256', AUTH_SECRET).update(payload).digest('base64url');
+    if (sig.length !== expectedSig.length) return null;
+    if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) return null;
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!data.exp || data.exp < Date.now()) return null;
+    return data;
+}
+
+function requireAdmin(req, res, next) {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+    const decoded = verifyAuthToken(token);
+    if (!decoded) return res.status(401).json({ error: 'Authentication required' });
+    if (decoded.role !== 'ADMIN') return res.status(403).json({ error: 'Admin access required' });
+    req.user = decoded;
+    next();
 }
 
 // --- DATABASE INITIALIZATION ---
@@ -133,7 +165,7 @@ app.get('/api/stats', (req, res) => {
 
 // --- USER MANAGEMENT ROUTES ---
 // GET all users (Admin view)
-app.get('/api/users', (req, res) => {
+app.get('/api/users', requireAdmin, (req, res) => {
     const sqlQuery = `
         SELECT UserID, FullName, Email, Phone, Role, OrganizationName, OrganizationPhone, CreatedAt 
         FROM USER 
@@ -158,7 +190,7 @@ app.get('/api/users/:id', (req, res) => {
 });
 
 // DELETE / BAN specific user account
-app.delete('/api/users/:id', (req, res) => {
+app.delete('/api/users/:id', requireAdmin, (req, res) => {
     const userId = parseInt(req.params.id, 10);
     if (isNaN(userId)) return res.status(400).json({ error: 'Invalid User ID' });
 
@@ -236,6 +268,7 @@ app.post('/api/login', (req, res) => {
 
         res.status(200).json({ 
             message: 'Login Successful! ✅', 
+            token: createAuthToken(user),
             role: user.Role, 
             userId: user.UserID,
             fullName: user.FullName,

@@ -521,7 +521,9 @@
                 }
 
                 // 3. Fetch All Users & Network Accounts 👥
-                const uRes = await fetch('/api/users');
+                const uRes = await fetch('/api/users', {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('myAuthToken') || ''}` }
+                });
                 const users = await uRes.json();
                 const userList = document.getElementById('user-list');
                 if (userList) {
@@ -568,7 +570,10 @@
         async function banUser(userId, userName) {
             if (!confirm(`🚨 WARNING: Permanently ban and remove user '${userName}'?`)) return;
             try {
-                const response = await fetch(`/api/users/${userId}`, { method: 'DELETE' });
+                const response = await fetch(`/api/users/${userId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('myAuthToken') || ''}` }
+                });
                 const result = await response.json();
                 if (response.ok) {
                     alert(result.message);
