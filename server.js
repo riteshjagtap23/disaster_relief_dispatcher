@@ -229,7 +229,7 @@ app.post('/api/signup', (req, res) => {
     }
 
     if (role === 'ADMIN' && adminCode !== MASTER_ADMIN_CODE) {
-        return res.status(403).json({ error: '🚨 Invalid Master Admin Code! (Hint: Admin123)' });
+        return res.status(403).json({ error: '🚨 Invalid Master Admin Code!' });
     }
 
     if (!['CITIZEN', 'VOLUNTEER', 'ADMIN'].includes(role)) {
@@ -445,11 +445,11 @@ app.use('/api', (req, res) => {
 });
 
 // --- SERVER START & GRACEFUL SHUTDOWN ---
-const server = app.listen(PORT, () => { 
+const server = app.listen(PORT, '0.0.0.0', () => { 
     console.log(`===============================================`);
     console.log(`🌐 Disaster Relief Dispatcher API is LIVE!`);
-    console.log(`🔗 Local URL:   http://localhost:${PORT}`);
-    console.log(`🛡️  Admin Code:  ${MASTER_ADMIN_CODE}`);
+    console.log(`🔗 Listening:   http://0.0.0.0:${PORT}`);
+    console.log(`🛡️  Admin Code:  ${process.env.MASTER_ADMIN_CODE ? 'configured via env' : 'using default fallback'}`);
     console.log(`🗄️  Database:    ${DB_PATH}`);
     console.log(`===============================================`);
 });

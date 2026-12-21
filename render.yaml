@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: disaster-relief-dispatcher
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MASTER_ADMIN_CODE
+        generateValue: true
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: DATABASE_FILE
+        value: /tmp/disaster_relief.db
