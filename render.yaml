@@ -3,7 +3,7 @@ services:
     name: disaster-relief-dispatcher
     runtime: node
     plan: free
-    buildCommand: npm install
+    buildCommand: npm install && npm rebuild sqlite3 --build-from-source
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
